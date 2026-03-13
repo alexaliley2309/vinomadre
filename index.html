@@ -1,0 +1,2906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vinora - Your Wine, Written in the Stars</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Cormorant+SC:wght@300;400;500&family=Jost:wght@200;300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* VINORA DESIGN TOKENS v2 */
+            --parchment: #f2ead8;
+            --parchment-deep: #e4d5b7;
+            --ink: #1c1509;
+            --gold: #b08d57;
+            --gold-light: #cda96e;
+            --gold-dim: #7a6035;
+            --midnight: #0e0f1c;
+            --midnight-mid: #171929;
+            --dust-rose: #9c7070;
+            --sage: #5a6b58;
+
+            --font-display: 'Cormorant Garamond', Georgia, serif;
+            --font-caps: 'Cormorant SC', Georgia, serif;
+            --font-body: 'Jost', sans-serif;
+
+            --radius-card: 8px;
+            --radius-tile: 0px;
+            --radius-screen: 36px;
+
+            /* SPACING */
+            --space-xs: 12px;
+            --space-sm: 20px;
+            --space-md: 32px;
+            --space-lg: 48px;
+            --space-xl: 72px;
+            --space-xxl: 108px;
+
+            /* MOTION */
+            --ease-drift: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            --duration-reveal: 800ms;
+            --duration-hover: 300ms;
+        }
+
+        /* PARCHMENT MODE */
+        [data-theme="parchment"] {
+            --canvas: #f5f0e4;
+            --text-primary: #1a1208;
+            --text-secondary: #4a3820;
+            --text-tertiary: #6a5840;
+            --gold: #8b6914;
+            --gold-dim: #6b4910;
+            --wine-rose: #2d4a3e;
+            --wine-rose-dim: #1d3a2e;
+            --surface: #ebe6da;
+            --surface-elevated: #e1dccf;
+            --border: rgba(139, 105, 20, 0.3);
+            --border-subtle: rgba(139, 105, 20, 0.15);
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--canvas);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            position: relative;
+        }
+
+        /* Paper grain texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='4.5' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperGrain)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: overlay;
+            opacity: 0.5;
+        }
+
+        .phone-frame {
+            width: 390px;
+            height: 844px;
+            background: var(--midnight);
+            border-radius: 44px;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6),
+                        0 0 0 0.5px rgba(176, 141, 87, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 30px;
+            background: #000;
+            border-radius: 0 0 20px 20px;
+            z-index: 10000;
+        }
+
+        /* SCREEN TRANSITIONS - Card reveal */
+        .screen {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: opacity var(--duration-reveal) var(--ease-drift),
+                        transform var(--duration-reveal) var(--ease-drift);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .screen.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .screen-content {
+            position: relative;
+            z-index: 3;
+            padding: 100px 40px 80px;
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Star field background */
+        .screen-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+            background-size: 1px 1px;
+            background-position:
+                15% 20%,
+                85% 30%,
+                25% 50%,
+                70% 65%,
+                45% 15%,
+                90% 80%,
+                10% 75%,
+                60% 25%,
+                30% 85%,
+                75% 45%,
+                50% 70%,
+                20% 40%,
+                80% 55%,
+                40% 90%,
+                65% 10%;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Question divider ornament */
+        .question-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: var(--space-lg) 0 24px 0;
+            gap: 16px;
+        }
+
+        .question-divider::before,
+        .question-divider::after {
+            content: '';
+            flex: 1;
+            height: 0.5px;
+            background: var(--gold);
+            opacity: 0.4;
+        }
+
+        .question-divider svg {
+            width: 8px;
+            height: 8px;
+        }
+
+        /* PROGRESS - Minimal ornamental line */
+        .progress-bar {
+            position: fixed;
+            top: 50px;
+            left: 40px;
+            right: 40px;
+            height: 1px;
+            background: var(--border-subtle);
+            z-index: 100;
+        }
+
+        .progress-bar::before,
+        .progress-bar::after {
+            content: '✦';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 8px;
+            color: var(--gold);
+        }
+
+        .progress-bar::before {
+            left: -12px;
+        }
+
+        .progress-bar::after {
+            right: -12px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--gold);
+            width: 0%;
+            transition: width var(--duration-reveal) var(--ease-drift);
+            box-shadow: 0 0 8px var(--gold);
+        }
+
+        /* TYPOGRAPHY - Tarot card style */
+        h1 {
+            font-family: var(--font-display);
+            font-size: 72px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            color: #f2ead8;
+            line-height: 0.95;
+            text-align: center;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: 42px;
+            font-weight: 300;
+            letter-spacing: 1px;
+            color: #f2ead8 !important;
+            margin-bottom: var(--space-xl);
+            line-height: 1.1;
+            text-align: center;
+        }
+
+        h3 {
+            font-family: var(--font-script);
+            font-size: 28px;
+            font-weight: 400;
+            color: var(--gold);
+            margin-bottom: var(--space-md);
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        p {
+            font-family: var(--font-body);
+            font-size: 17px;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+            font-weight: 300;
+        }
+
+        .subtitle {
+            font-family: var(--font-body);
+            font-size: 15px;
+            color: #7a6035;
+            margin-bottom: 24px;
+            line-height: 1.6;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-weight: 400;
+            text-align: center;
+        }
+
+        /* ORNAMENTAL DIVIDER */
+        .ornament {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 16px 0;
+            gap: 16px;
+        }
+
+        .ornament::before,
+        .ornament::after {
+            content: '';
+            flex: 1;
+            height: 0.5px;
+            background: var(--border);
+        }
+
+        .ornament-symbol {
+            color: var(--gold);
+            font-size: 12px;
+        }
+
+        /* BUTTONS - Tarot card style */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 0;
+            height: 48px;
+            background: transparent;
+            border: 0.5px solid var(--gold);
+            border-radius: 0;
+            font-family: var(--font-body);
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            text-align: center;
+            color: var(--gold);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(201, 168, 76, 0.3), transparent);
+            transition: left 600ms var(--ease-drift);
+            pointer-events: none;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .btn-primary:hover {
+            background: transparent;
+            box-shadow: 0 0 16px rgba(201, 168, 76, 0.3);
+        }
+
+        .btn-secondary {
+            border-color: var(--border);
+            color: var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .btn + .btn {
+            margin-top: var(--space-sm);
+        }
+
+        .back-button {
+            position: fixed;
+            top: 60px;
+            left: 40px;
+            background: none;
+            border: none;
+            color: #f5f0e4;
+            padding: 0;
+            font-family: var(--font-body);
+            font-size: 8px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            z-index: 101;
+            text-transform: uppercase;
+            opacity: 0.4;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-button::before {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M 8 2 L 4 6 L 8 10' fill='none' stroke='%23f5f0e4' stroke-width='0.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .back-button:hover {
+            opacity: 1;
+        }
+
+        /* WELCOME SCREEN */
+        #welcome-screen .screen-content {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .wine-glass-constellation {
+            width: 180px;
+            height: 260px;
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .wine-glass-svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 30px var(--gold));
+        }
+
+        .wine-glass-svg .glass-outline {
+            fill: none;
+            stroke: var(--gold);
+            stroke-width: 1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .wine-glass-svg .constellation-dot {
+            fill: var(--gold);
+            opacity: 0;
+            animation: starTwinkle 4s ease-in-out infinite;
+        }
+
+        .wine-glass-svg .constellation-line {
+            stroke: var(--gold-dim);
+            stroke-width: 0.5;
+            opacity: 0.4;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawConstellation 4s ease-out forwards;
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes drawConstellation {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .welcome-buttons {
+            width: 100%;
+            max-width: 300px;
+            margin-top: 24px;
+        }
+
+        /* TAROT CARD COMPONENTS */
+        .tarot-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: var(--space-lg) var(--space-md);
+            position: relative;
+            transition: all var(--duration-hover) var(--ease-drift);
+            cursor: pointer;
+        }
+
+        .tarot-card::before,
+        .tarot-card::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 1px solid var(--gold);
+        }
+
+        .tarot-card::before {
+            top: 8px;
+            left: 8px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .tarot-card::after {
+            bottom: 8px;
+            right: 8px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .tarot-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3),
+                        0 0 20px rgba(201, 168, 76, 0.15);
+            border-color: var(--gold);
+        }
+
+        .tarot-card.selected {
+            background: linear-gradient(135deg,
+                rgba(201, 168, 76, 0.08) 0%,
+                rgba(139, 58, 82, 0.08) 100%);
+            border-color: var(--gold);
+            box-shadow: 0 0 30px rgba(201, 168, 76, 0.2),
+                        inset 0 0 40px rgba(201, 168, 76, 0.05);
+        }
+
+        /* ANSWER OPTIONS - Large portrait cards */
+        .answer-options {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+            margin-bottom: var(--space-xl);
+        }
+
+        .answer-option {
+            background:
+                radial-gradient(ellipse at center, #1a1a2e 0%, #0c0e1a 100%),
+                url("data:image/svg+xml,%3Csvg width='3' height='3' viewBox='0 0 3 3' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M 1.5 0 L 1.7 1.3 L 3 1.5 L 1.7 1.7 L 1.5 3 L 1.3 1.7 L 0 1.5 L 1.3 1.3 Z' fill='%23c9a84c'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg width='3' height='3' viewBox='0 0 3 3' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M 1.5 0 L 1.7 1.3 L 3 1.5 L 1.7 1.7 L 1.5 3 L 1.3 1.7 L 0 1.5 L 1.3 1.3 Z' fill='%23c9a84c'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg width='3' height='3' viewBox='0 0 3 3' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M 1.5 0 L 1.7 1.3 L 3 1.5 L 1.7 1.7 L 1.5 3 L 1.3 1.7 L 0 1.5 L 1.3 1.3 Z' fill='%23c9a84c'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg width='3' height='3' viewBox='0 0 3 3' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M 1.5 0 L 1.7 1.3 L 3 1.5 L 1.7 1.7 L 1.5 3 L 1.3 1.7 L 0 1.5 L 1.3 1.3 Z' fill='%23c9a84c'/%3E%3C/svg%3E");
+            background-position:
+                center,
+                12px 12px,
+                calc(100% - 12px) 12px,
+                12px calc(100% - 12px),
+                calc(100% - 12px) calc(100% - 12px);
+            background-repeat: no-repeat;
+            background-size:
+                100% 100%,
+                3px 3px,
+                3px 3px,
+                3px 3px,
+                3px 3px;
+            border: 0.5px solid rgba(122, 96, 53, 0.5);
+            padding: 48px var(--space-lg);
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            text-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+        }
+
+        /* Remove old pseudo-elements approach */
+        .answer-option::before,
+        .answer-option::after {
+            content: none;
+        }
+
+        .answer-option:hover {
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(201, 168, 76, 0.4);
+            transform: translateY(-4px);
+        }
+
+        .answer-option.selected {
+            background: radial-gradient(ellipse at center,
+                rgba(201, 168, 76, 0.15) 0%,
+                rgba(139, 58, 82, 0.1) 50%,
+                #0c0e1a 100%);
+            border: 0.5px solid #cda96e;
+            box-shadow: 0 0 20px rgba(205, 169, 110, 0.12);
+        }
+
+        .answer-option-icon {
+            width: 60px;
+            height: 80px;
+            margin: 0 auto var(--space-sm) auto;
+            display: block;
+            opacity: 0.9;
+        }
+
+        .answer-option-label {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 28px;
+            font-weight: 300;
+            color: #f2ead8;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+        }
+
+        .answer-option-description {
+            font-family: 'Jost', sans-serif;
+            font-size: 11px;
+            color: rgba(242, 234, 216, 0.45);
+            margin-top: var(--space-xs);
+            line-height: 1.5;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+
+        /* BUDGET SCREEN - Tightened spacing */
+        #q4-budget .screen-content {
+            padding-top: 24px;
+        }
+
+        #q4-budget h2 {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        #q4-budget .subtitle {
+            margin-bottom: 16px;
+        }
+
+        #q4-budget .question-divider {
+            margin: 0 0 16px 0;
+        }
+
+        #q4-budget .answer-options {
+            gap: 8px;
+        }
+
+        #q4-budget .answer-option {
+            padding: 20px 24px;
+            min-height: auto;
+        }
+
+        /* FREQUENCY SCREEN - Tightened spacing */
+        #q4-frequency .screen-content {
+            padding-top: 24px;
+        }
+
+        #q4-frequency h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        #q4-frequency .question-divider {
+            margin: 0 0 16px 0;
+        }
+
+        #q4-frequency .answer-options {
+            gap: 8px;
+        }
+
+        #q4-frequency .answer-option {
+            padding: 18px 24px;
+            min-height: auto;
+        }
+
+        /* BIRTH CHART SCREEN - Tightened spacing and visible inputs */
+        #birth-chart .screen-content {
+            padding-top: 24px;
+        }
+
+        #birth-chart h2 {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        #birth-chart .subtitle {
+            margin-bottom: 12px;
+        }
+
+        #birth-chart .ornament {
+            margin: 0 0 16px 0;
+        }
+
+        #birth-chart .form-group {
+            margin-bottom: 16px;
+        }
+
+        #birth-chart .form-input {
+            background: rgba(23, 25, 41, 0.8);
+            border: 0.5px solid rgba(122, 96, 53, 0.5);
+            border-radius: 0;
+            padding: 14px 16px;
+            color: #f2ead8;
+            font-family: 'Jost', sans-serif;
+            font-size: 13px;
+            font-weight: 300;
+        }
+
+        #birth-chart .form-input::placeholder {
+            color: rgba(242, 234, 216, 0.3);
+        }
+
+        #birth-chart .form-input:focus {
+            border-color: #b08d57;
+            outline: none;
+            box-shadow: 0 0 12px rgba(176, 141, 87, 0.1);
+        }
+
+        #birth-chart .form-input::-webkit-calendar-picker-indicator,
+        #birth-chart .form-input::-webkit-clock-picker-indicator {
+            filter: brightness(0.6) sepia(1) hue-rotate(20deg) saturate(2);
+            opacity: 0.7;
+        }
+
+        /* SLIDERS - Mystical */
+        .slider-container {
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .slider-label {
+            text-align: center;
+            margin-bottom: var(--space-lg);
+            font-family: var(--font-body);
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #7a6035;
+        }
+
+        .slider-value {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-style: italic;
+            font-weight: 300;
+            font-size: 28px;
+            color: #cda96e;
+            letter-spacing: 0.5px;
+            text-transform: none;
+        }
+
+        .slider-wrapper {
+            position: relative;
+            margin-bottom: var(--space-sm);
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(to right,
+                rgba(218, 188, 101, 0.8) 0%,
+                rgba(218, 188, 101, 0.8) var(--slider-progress, 50%),
+                rgba(201, 168, 76, 0.3) var(--slider-progress, 50%),
+                rgba(201, 168, 76, 0.3) 100%);
+            outline: none;
+            position: relative;
+            cursor: pointer;
+            border-radius: 0;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #c9a84c;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(201, 168, 76, 0.6);
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            transition: all var(--duration-hover) var(--ease-drift);
+            position: relative;
+            z-index: 2;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 16px rgba(201, 168, 76, 0.9);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #c9a84c;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 8px rgba(201, 168, 76, 0.6);
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            transition: all var(--duration-hover) var(--ease-drift);
+        }
+
+        .slider::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 16px rgba(201, 168, 76, 0.9);
+        }
+
+        .slider-track-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-family: var(--font-body);
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #7a6035;
+            opacity: 1;
+            font-weight: 400;
+        }
+
+        .slider-description {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-style: italic;
+            color: #cda96e;
+            text-align: center;
+            padding: var(--space-md);
+            background: var(--surface);
+            border: 1px solid var(--border-subtle);
+            letter-spacing: 0.5px;
+            line-height: 1.6;
+            font-weight: 300;
+            margin-top: var(--space-lg);
+        }
+
+        /* FLAVOR TAGS - Mystical badges */
+        .flavor-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-sm);
+            margin-bottom: var(--space-xl);
+            justify-content: center;
+        }
+
+        .flavor-tag {
+            padding: 10px 20px;
+            background: transparent;
+            border: 0.5px solid rgba(122, 96, 53, 0.6);
+            border-radius: 24px;
+            font-family: 'Jost', sans-serif;
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            color: #f2ead8;
+            font-weight: 400;
+            position: relative;
+        }
+
+        .flavor-tag::before {
+            content: '·';
+            position: absolute;
+            left: 6px;
+            color: var(--gold);
+            opacity: 0;
+            transition: opacity var(--duration-hover) var(--ease-drift);
+        }
+
+        .flavor-tag:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        .flavor-tag:hover::before {
+            opacity: 1;
+        }
+
+        .flavor-tag.selected {
+            background: rgba(205, 169, 110, 0.06);
+            border-color: #cda96e;
+            color: #cda96e;
+            box-shadow: 0 0 16px rgba(201, 168, 76, 0.2);
+        }
+
+        .flavor-tag.selected::before {
+            opacity: 1;
+        }
+
+        .selection-count {
+            font-family: 'Jost', sans-serif;
+            text-align: center;
+            margin-bottom: var(--space-md);
+            font-size: 10px;
+            color: #7a6035;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        /* BIRTH CHART */
+        .birth-chart-form {
+            margin-bottom: var(--space-xl);
+        }
+
+        .form-group {
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: var(--space-sm);
+            font-family: var(--font-body);
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--gold);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: var(--space-sm);
+            background: var(--surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 0;
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 16px;
+            transition: all var(--duration-hover) var(--ease-drift);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--gold);
+            background: var(--surface-elevated);
+            box-shadow: 0 0 20px rgba(201, 168, 76, 0.15);
+        }
+
+        .zodiac-wheel {
+            width: 280px;
+            height: 280px;
+            margin: var(--space-xxl) auto;
+            position: relative;
+            opacity: 0;
+            transform: scale(0.8) translateY(20px);
+            transition: all var(--duration-reveal) var(--ease-drift);
+        }
+
+        .zodiac-wheel.revealed {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        .zodiac-wheel-svg {
+            width: 100%;
+            height: 100%;
+            animation: slowRotate 120s linear infinite;
+        }
+
+        @keyframes slowRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .placements-list {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: var(--space-lg);
+            margin-top: var(--space-xl);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all var(--duration-reveal) var(--ease-drift) 300ms;
+            position: relative;
+        }
+
+        .placements-list::before {
+            content: '✦';
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: var(--gold);
+            background: var(--canvas);
+            padding: 0 8px;
+        }
+
+        .placements-list.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .placement-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-md) 0;
+            border-bottom: 0.5px solid var(--border-subtle);
+        }
+
+        .placement-item:last-child {
+            border-bottom: none;
+        }
+
+        .placement-label {
+            font-family: var(--font-body);
+            font-weight: 400;
+            color: var(--text-tertiary);
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .placement-value {
+            font-family: var(--font-display);
+            color: var(--text-primary);
+            font-size: 24px;
+            letter-spacing: 0.5px;
+        }
+
+        /* DASHBOARD */
+        #dashboard .screen-content {
+            padding: 0 !important;
+            padding-top: 0 !important;
+            justify-content: flex-start;
+        }
+
+        .status-banner {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(180deg, var(--canvas) 0%, var(--canvas) 80%, transparent 100%);
+            padding: var(--space-xl) 40px var(--space-md);
+            margin: 0 0 var(--space-lg) 0;
+            border-bottom: 0.5px solid var(--border-subtle);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-body);
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-tertiary);
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-icon {
+            font-size: 14px;
+        }
+
+        .mood-hero {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: var(--space-xl) var(--space-lg);
+            margin: 0 40px var(--space-xl) 40px;
+            text-align: center;
+            position: relative;
+        }
+
+        .mood-hero::before,
+        .mood-hero::after {
+            content: '❋';
+            position: absolute;
+            font-size: 16px;
+            color: var(--gold);
+            opacity: 0.4;
+        }
+
+        .mood-hero::before {
+            top: var(--space-sm);
+            left: var(--space-sm);
+        }
+
+        .mood-hero::after {
+            bottom: var(--space-sm);
+            right: var(--space-sm);
+        }
+
+        .mood-text {
+            font-family: var(--font-display);
+            font-size: 22px;
+            line-height: 1.7;
+            color: var(--text-primary);
+            font-style: italic;
+            letter-spacing: 0.3px;
+            font-weight: 300;
+        }
+
+        .imbibe-reveal {
+            text-align: center;
+            margin: 0 40px var(--space-xxl) 40px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all var(--duration-reveal) var(--ease-drift);
+        }
+
+        .imbibe-reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .imbibe-text {
+            font-family: var(--font-script);
+            font-size: 56px;
+            color: var(--gold);
+            margin-bottom: var(--space-xs);
+            line-height: 1;
+        }
+
+        .imbibe-subtitle {
+            font-family: var(--font-body);
+            font-size: 11px;
+            color: var(--text-tertiary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* WINE CAROUSEL - Tarot cards */
+        .carousel-container {
+            position: relative;
+            margin: 0 40px 140px 40px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all var(--duration-reveal) var(--ease-drift);
+        }
+
+        .carousel-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .carousel-track {
+            display: flex;
+            gap: var(--space-md);
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            padding: var(--space-sm) 0 var(--space-lg) 0;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .carousel-track::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* WINE CARD - True tarot proportions */
+        .wine-rec-card {
+            flex: 0 0 280px;
+            height: 490px; /* 2:3.5 ratio */
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: var(--space-lg) var(--space-md);
+            scroll-snap-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            transition: all var(--duration-hover) var(--ease-drift);
+        }
+
+        .wine-rec-card::before,
+        .wine-rec-card::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--gold);
+        }
+
+        .wine-rec-card::before {
+            top: 12px;
+            left: 12px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .wine-rec-card::after {
+            bottom: 12px;
+            right: 12px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .wine-rec-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4),
+                        0 0 30px rgba(201, 168, 76, 0.15);
+            border-color: var(--gold);
+        }
+
+        .heart-button {
+            position: absolute;
+            top: var(--space-md);
+            right: var(--space-md);
+            width: 36px;
+            height: 36px;
+            background: transparent;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            font-size: 16px;
+            z-index: 10;
+        }
+
+        .heart-button:hover {
+            border-color: var(--gold);
+            background: rgba(201, 168, 76, 0.1);
+        }
+
+        .heart-button.liked {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--canvas);
+        }
+
+        .wine-image {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, var(--wine-rose-dim) 0%, var(--surface-elevated) 100%);
+            margin-bottom: var(--space-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            position: relative;
+            border: 0.5px solid var(--border-subtle);
+        }
+
+        .wine-name {
+            font-family: var(--font-display);
+            font-size: 26px;
+            color: var(--text-primary);
+            margin-bottom: var(--space-xs);
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            font-weight: 400;
+            text-align: center;
+        }
+
+        .wine-details {
+            font-family: var(--font-body);
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-bottom: var(--space-sm);
+            letter-spacing: 1px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .wine-match {
+            display: inline-block;
+            align-self: center;
+            padding: 6px 16px;
+            background: transparent;
+            border: 0.5px solid var(--gold);
+            font-family: var(--font-body);
+            font-size: 10px;
+            color: var(--gold);
+            margin-bottom: var(--space-md);
+            letter-spacing: 1.5px;
+            font-weight: 400;
+            text-transform: uppercase;
+        }
+
+        .buy-button {
+            width: 100%;
+            padding: 16px;
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-family: var(--font-body);
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            margin-top: auto;
+        }
+
+        .buy-button:hover {
+            background: rgba(201, 168, 76, 0.1);
+            box-shadow: 0 0 20px rgba(201, 168, 76, 0.2);
+        }
+
+        .carousel-dots {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-xs);
+            margin-top: var(--space-md);
+        }
+
+        .carousel-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--border-subtle);
+            transition: all var(--duration-hover) var(--ease-drift);
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        }
+
+        .carousel-dot.active {
+            background: var(--gold);
+            box-shadow: 0 0 8px var(--gold);
+        }
+
+        /* BOTTOM NAV */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, transparent 0%, var(--canvas) 40%, var(--canvas) 100%);
+            padding: var(--space-md) 0 28px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            border-top: 0.5px solid var(--border-subtle);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all var(--duration-hover) var(--ease-drift);
+            color: var(--text-tertiary);
+            padding: 12px var(--space-sm) var(--space-xs);
+        }
+
+        .nav-item:hover {
+            color: var(--gold);
+        }
+
+        .nav-item.active {
+            color: var(--gold);
+        }
+
+        .nav-icon {
+            font-size: 22px;
+        }
+
+        .nav-label {
+            font-family: var(--font-body);
+            font-size: 9px;
+            font-weight: 400;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* SCANNER */
+        .scanner-view {
+            position: relative;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .viewfinder {
+            width: 280px;
+            height: 280px;
+            position: relative;
+        }
+
+        .scan-frame {
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--gold);
+            position: relative;
+            box-shadow: 0 0 40px rgba(201, 168, 76, 0.2);
+        }
+
+        .corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 1px solid var(--gold);
+        }
+
+        .corner.top-left {
+            top: -4px;
+            left: -4px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .corner.top-right {
+            top: -4px;
+            right: -4px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .corner.bottom-left {
+            bottom: -4px;
+            left: -4px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .corner.bottom-right {
+            bottom: -4px;
+            right: -4px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--gold);
+            box-shadow: 0 0 20px var(--gold);
+            animation: scanMove 2.5s linear infinite;
+        }
+
+        @keyframes scanMove {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .scan-instructions {
+            margin-top: var(--space-xl);
+            text-align: center;
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+
+        .scan-results {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, transparent, var(--canvas) 20%, var(--canvas));
+            padding: 40px 40px 120px;
+            transform: translateY(100%);
+            transition: transform var(--duration-reveal) var(--ease-drift);
+        }
+
+        .scan-results.visible {
+            transform: translateY(0);
+        }
+
+        .scanned-wine-info {
+            background: var(--surface);
+            border: 1px solid var(--gold);
+            padding: var(--space-xl);
+            position: relative;
+        }
+
+        .scanned-wine-info::before {
+            content: '✦';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: var(--gold);
+            background: var(--canvas);
+            padding: 0 12px;
+        }
+
+        .scanned-wine-name {
+            font-family: var(--font-display);
+            font-size: 32px;
+            color: var(--gold);
+            margin-bottom: var(--space-xs);
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+
+        .scanned-wine-details {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin-bottom: var(--space-md);
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .rating-stars {
+            color: var(--gold);
+            font-size: 18px;
+            margin-bottom: var(--space-md);
+            text-align: center;
+        }
+
+        .tasting-notes {
+            margin-top: var(--space-md);
+            padding-top: var(--space-md);
+            border-top: 0.5px solid var(--border-subtle);
+        }
+
+        .notes-title {
+            font-family: var(--font-script);
+            font-size: 22px;
+            color: var(--gold);
+            margin-bottom: var(--space-xs);
+        }
+
+        .notes-text {
+            font-family: var(--font-body);
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        /* UTILITY */
+        .mt-32 {
+            margin-top: var(--space-lg);
+        }
+
+        /* SCROLLBAR */
+        .screen::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .screen::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .screen::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 0;
+        }
+
+        .screen::-webkit-scrollbar-thumb:hover {
+            background: var(--gold);
+        }
+
+        /* ============================================================
+           HOME SCREEN - Reference v2 System
+        ============================================================ */
+
+        /* LAYER 1 + 2: Star field + Zodiac watermark */
+        .starfield {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--dur, 3s) ease-in-out infinite var(--del, 0s) alternate;
+        }
+
+        @keyframes twinkle {
+            from { opacity: var(--o1, 0.04); }
+            to   { opacity: var(--o2, 0.18); }
+        }
+
+        .zodiac-watermark {
+            position: absolute;
+            opacity: 0.055;
+            pointer-events: none;
+            color: var(--gold);
+            z-index: 0;
+        }
+
+        /* Home Header */
+        .home-header {
+            padding: 52px 22px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 0.5px solid rgba(176,141,87,0.1);
+            position: relative;
+            z-index: 1;
+            background: var(--midnight);
+        }
+
+        .home-date {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 300;
+            color: var(--parchment);
+            line-height: 1;
+        }
+
+        .home-day {
+            font-family: var(--font-body);
+            font-size: 8px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--gold-dim);
+            margin-top: 4px;
+        }
+
+        .home-sign-name {
+            font-family: var(--font-caps);
+            font-size: 13px;
+            color: var(--gold);
+            letter-spacing: 0.1em;
+            text-align: right;
+        }
+
+        .home-temp {
+            font-family: var(--font-body);
+            font-size: 8px;
+            letter-spacing: 0.12em;
+            color: var(--parchment);
+            opacity: 0.35;
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        /* Home Oracle */
+        .home-oracle {
+            padding: 28px 22px;
+            border-bottom: 0.5px solid rgba(176,141,87,0.1);
+            position: relative;
+            background: var(--midnight);
+        }
+
+        .home-oracle .zodiac-watermark {
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 160px;
+            height: 160px;
+        }
+
+        .oracle-eyebrow {
+            font-family: var(--font-body);
+            font-size: 8px;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--gold-dim);
+            margin-bottom: 12px;
+        }
+
+        .oracle-text {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-style: italic;
+            font-weight: 300;
+            line-height: 1.5;
+            color: var(--parchment);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Wine Section */
+        .home-wine-section {
+            padding: 20px 22px 0;
+            background: var(--midnight);
+        }
+
+        .home-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 14px;
+        }
+
+        .home-section-title {
+            font-family: var(--font-caps);
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            color: var(--gold);
+        }
+
+        .home-section-link {
+            font-family: var(--font-body);
+            font-size: 8px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--parchment);
+            opacity: 0.3;
+            cursor: pointer;
+        }
+
+        .wine-cards-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* LAYER 3: Wine Card Mini with Photography */
+        .wine-card-mini {
+            border-radius: var(--radius-card);
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 2/3;
+            cursor: pointer;
+            border: 0.5px solid rgba(176,141,87,0.25);
+            transition: all 0.3s ease;
+        }
+
+        .wine-card-mini:hover {
+            border-color: var(--gold-dim);
+            transform: translateY(-2px);
+        }
+
+        .wine-card-photo {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .wine-card-gradient {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(14,15,28,0.95) 0%,
+                rgba(14,15,28,0.4) 55%,
+                transparent 100%
+            );
+        }
+
+        .wine-card-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 12px;
+            z-index: 1;
+        }
+
+        .wine-card-region {
+            font-family: var(--font-body);
+            font-size: 7px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 3px;
+        }
+
+        .wine-card-name {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 300;
+            color: var(--parchment);
+            line-height: 1.15;
+        }
+
+        /* Navigation */
+        .home-nav {
+            padding: 14px 0 22px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border-top: 0.5px solid rgba(176,141,87,0.12);
+            margin-top: 16px;
+            background: var(--midnight);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item svg {
+            width: 17px;
+            height: 17px;
+            stroke: var(--parchment);
+            opacity: 0.3;
+            transition: all 0.2s;
+            fill: none;
+            stroke-width: 1;
+        }
+
+        .nav-item span {
+            font-family: var(--font-body);
+            font-size: 7px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--parchment);
+            opacity: 0.3;
+        }
+
+        .nav-item.active svg {
+            stroke: var(--gold);
+            opacity: 1;
+        }
+
+        .nav-item.active span {
+            color: var(--gold);
+            opacity: 1;
+        }
+
+        .nav-item:hover:not(.active) svg,
+        .nav-item:hover:not(.active) span {
+            opacity: 0.6;
+        }
+
+        /* ============================================================
+           PREFERENCE SCREEN - 6-tile Grid System (Section 02)
+        ============================================================ */
+
+        .pref-screen {
+            padding: 40px 24px 32px;
+            min-height: 700px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pref-back {
+            font-family: var(--font-body);
+            font-size: 9px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--parchment);
+            opacity: 0.35;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 32px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .pref-back:hover {
+            opacity: 1;
+        }
+
+        .pref-progress {
+            width: 100%;
+            height: 0.5px;
+            background: rgba(176,141,87,0.15);
+            margin-bottom: 36px;
+            position: relative;
+        }
+
+        .pref-progress-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 40%;
+            background: var(--gold);
+            transition: width 0.4s ease;
+        }
+
+        .pref-question {
+            font-family: var(--font-display);
+            font-size: 38px;
+            font-weight: 300;
+            line-height: 1.05;
+            color: var(--parchment);
+            margin-bottom: 8px;
+        }
+
+        .pref-sub {
+            font-family: var(--font-body);
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--gold-dim);
+            margin-bottom: 28px;
+        }
+
+        .pref-ornament {
+            display: flex;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .pref-orn-line {
+            flex: 1;
+            height: 0.5px;
+            background: rgba(176,141,87,0.3);
+        }
+
+        .pref-orn-star {
+            color: var(--gold);
+            font-size: 9px;
+            margin: 0 10px;
+        }
+
+        /* The 3×2 preference grid */
+        .pref-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            flex: 1;
+            margin-bottom: 24px;
+        }
+
+        .pref-tile {
+            border: 0.5px solid rgba(122,96,53,0.6);
+            background: rgba(23,25,41,0.7);
+            padding: 20px 10px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            aspect-ratio: 0.75;
+        }
+
+        .pref-tile::before {
+            content: '✦';
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            font-size: 5px;
+            color: var(--gold-dim);
+            opacity: 0.5;
+        }
+
+        .pref-tile::after {
+            content: '✦';
+            position: absolute;
+            bottom: 7px;
+            right: 7px;
+            font-size: 5px;
+            color: var(--gold-dim);
+            opacity: 0.5;
+        }
+
+        .pref-tile svg {
+            flex-shrink: 0;
+        }
+
+        .pref-tile-name {
+            font-family: var(--font-caps);
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            color: var(--parchment);
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .pref-tile-note {
+            font-family: var(--font-body);
+            font-size: 8px;
+            letter-spacing: 0.1em;
+            color: var(--gold-dim);
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .pref-tile:hover,
+        .pref-tile.selected {
+            border-color: var(--gold-light);
+            background: rgba(30,28,48,0.95);
+            box-shadow: 0 0 20px rgba(176,141,87,0.15), inset 0 0 16px rgba(176,141,87,0.04);
+        }
+
+        .pref-tile.selected .pref-tile-name {
+            color: var(--gold-light);
+        }
+
+        .pref-tile.selected svg {
+            filter: drop-shadow(0 0 4px rgba(205,169,110,0.4));
+        }
+
+        .pref-continue {
+            font-family: var(--font-body);
+            font-size: 9px;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--gold);
+            background: transparent;
+            border: 0.5px solid var(--gold-dim);
+            padding: 16px;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pref-continue::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(176,141,87,0.08), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .pref-continue:hover::before {
+            left: 100%;
+        }
+
+        .pref-continue:hover {
+            border-color: var(--gold);
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <div class="notch"></div>
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="screen active">
+            <div class="screen-content">
+                <div class="wine-glass-constellation">
+                    <svg class="wine-glass-svg" viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+                        <path class="glass-outline" d="M 60 30 Q 70 80, 90 120 L 90 200 L 70 200 L 70 210 L 130 210 L 130 200 L 110 200 L 110 120 Q 130 80, 140 30 Z" />
+                        <circle class="constellation-dot" cx="60" cy="30" r="2.5" style="animation-delay: 0s" />
+                        <circle class="constellation-dot" cx="100" cy="20" r="2" style="animation-delay: 0.4s" />
+                        <circle class="constellation-dot" cx="140" cy="30" r="2.5" style="animation-delay: 0.8s" />
+                        <circle class="constellation-dot" cx="80" cy="70" r="2" style="animation-delay: 1.2s" />
+                        <circle class="constellation-dot" cx="120" cy="70" r="2" style="animation-delay: 1.6s" />
+                        <circle class="constellation-dot" cx="90" cy="120" r="2" style="animation-delay: 2s" />
+                        <circle class="constellation-dot" cx="110" cy="120" r="2" style="animation-delay: 2.4s" />
+                        <circle class="constellation-dot" cx="100" cy="160" r="1.5" style="animation-delay: 2.8s" />
+                        <line class="constellation-line" x1="60" y1="30" x2="100" y2="20" />
+                        <line class="constellation-line" x1="100" y1="20" x2="140" y2="30" style="animation-delay: 0.4s" />
+                        <line class="constellation-line" x1="60" y1="30" x2="80" y2="70" style="animation-delay: 0.8s" />
+                        <line class="constellation-line" x1="140" y1="30" x2="120" y2="70" style="animation-delay: 1.2s" />
+                        <line class="constellation-line" x1="80" y1="70" x2="90" y2="120" style="animation-delay: 1.6s" />
+                        <line class="constellation-line" x1="120" y1="70" x2="110" y2="120" style="animation-delay: 2s" />
+                        <line class="constellation-line" x1="90" y1="120" x2="100" y2="160" style="animation-delay: 2.4s" />
+                        <line class="constellation-line" x1="110" y1="120" x2="100" y2="160" style="animation-delay: 2.8s" />
+                    </svg>
+                </div>
+
+                <h1>Vinora</h1>
+                <p class="subtitle">Your wine, written in the stars</p>
+
+                <div class="ornament">
+                    <span class="ornament-symbol">✦</span>
+                </div>
+
+                <div class="welcome-buttons">
+                    <button class="btn btn-primary" onclick="startOnboarding()">Begin Journey</button>
+                    <button class="btn btn-secondary" onclick="startOnboarding()">Sign In</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wine Preference Screen - 6-Tile Grid (Reference Section 02) -->
+        <div id="wine-preferences" class="screen">
+            <div class="starfield" id="stars-pref"></div>
+
+            <div class="pref-screen">
+                <div class="pref-back" onclick="navigateTo('welcome-screen')">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <polyline points="15,18 9,12 15,6"/>
+                    </svg>
+                    Back
+                </div>
+
+                <div class="pref-progress">
+                    <div class="pref-progress-fill"></div>
+                </div>
+
+                <div class="pref-question">What calls<br>to you?</div>
+                <div class="pref-sub">Select all that speak to you</div>
+
+                <div class="pref-ornament">
+                    <div class="pref-orn-line"></div>
+                    <span class="pref-orn-star">✦</span>
+                    <div class="pref-orn-line"></div>
+                </div>
+
+                <div class="pref-grid">
+                    <!-- RED -->
+                    <div class="pref-tile selected" onclick="this.classList.toggle('selected')">
+                        <svg width="28" height="34" viewBox="0 0 28 34" fill="none" stroke="#cda96e" stroke-width="0.75">
+                            <path d="M6 2 C6 2 2 10 2 15 C2 22 7 27 14 27 C21 27 26 22 26 15 C26 10 22 2 22 2 Z"/>
+                            <line x1="14" y1="27" x2="14" y2="31"/>
+                            <line x1="8" y1="31" x2="20" y2="31"/>
+                            <circle cx="9" cy="16" r="1.2" fill="#cda96e"/>
+                            <circle cx="18" cy="13" r="0.8" fill="#cda96e"/>
+                        </svg>
+                        <div class="pref-tile-name">Red</div>
+                        <div class="pref-tile-note">Cab · Pinot<br>Malbec</div>
+                    </div>
+
+                    <!-- WHITE -->
+                    <div class="pref-tile" onclick="this.classList.toggle('selected')">
+                        <svg width="28" height="34" viewBox="0 0 28 34" fill="none" stroke="#b08d57" stroke-width="0.75">
+                            <path d="M6 2 C6 2 2 10 2 15 C2 22 7 27 14 27 C21 27 26 22 26 15 C26 10 22 2 22 2 Z"/>
+                            <line x1="14" y1="27" x2="14" y2="31"/>
+                            <line x1="8" y1="31" x2="20" y2="31"/>
+                            <circle cx="10" cy="12" r="0.8" fill="#b08d57"/>
+                            <circle cx="17" cy="17" r="1.2" fill="#b08d57"/>
+                        </svg>
+                        <div class="pref-tile-name">White</div>
+                        <div class="pref-tile-note">Chard · Riesling<br>Sauv Blanc</div>
+                    </div>
+
+                    <!-- ROSÉ -->
+                    <div class="pref-tile" onclick="this.classList.toggle('selected')">
+                        <svg width="28" height="34" viewBox="0 0 28 34" fill="none" stroke="#b08d57" stroke-width="0.75">
+                            <path d="M6 2 C6 2 2 10 2 15 C2 22 7 27 14 27 C21 27 26 22 26 15 C26 10 22 2 22 2 Z"/>
+                            <line x1="14" y1="27" x2="14" y2="31"/>
+                            <line x1="8" y1="31" x2="20" y2="31"/>
+                            <path d="M10 14 Q14 10 18 14" stroke="#b08d57" stroke-width="0.5"/>
+                        </svg>
+                        <div class="pref-tile-name">Rosé</div>
+                        <div class="pref-tile-note">Provence<br>Sparkling</div>
+                    </div>
+
+                    <!-- SPARKLING -->
+                    <div class="pref-tile" onclick="this.classList.toggle('selected')">
+                        <svg width="22" height="34" viewBox="0 0 22 34" fill="none" stroke="#b08d57" stroke-width="0.75">
+                            <path d="M4 2 L18 2 L16 20 Q11 26 11 26 Q11 26 6 20 Z"/>
+                            <line x1="11" y1="26" x2="11" y2="31"/>
+                            <line x1="6"  y1="31" x2="16" y2="31"/>
+                            <circle cx="8"  cy="10" r="0.8" fill="#b08d57"/>
+                            <circle cx="14" cy="8"  r="0.6" fill="#b08d57"/>
+                            <circle cx="11" cy="14" r="0.8" fill="#b08d57"/>
+                            <circle cx="9"  cy="18" r="0.5" fill="#b08d57"/>
+                            <circle cx="14" cy="16" r="0.6" fill="#b08d57"/>
+                        </svg>
+                        <div class="pref-tile-name">Sparkling</div>
+                        <div class="pref-tile-note">Champagne<br>Prosecco</div>
+                    </div>
+
+                    <!-- ORANGE -->
+                    <div class="pref-tile" onclick="this.classList.toggle('selected')">
+                        <svg width="28" height="34" viewBox="0 0 28 34" fill="none" stroke="#b08d57" stroke-width="0.75">
+                            <path d="M6 2 C6 2 2 10 2 15 C2 22 7 27 14 27 C21 27 26 22 26 15 C26 10 22 2 22 2 Z"/>
+                            <line x1="14" y1="27" x2="14" y2="31"/>
+                            <line x1="8" y1="31" x2="20" y2="31"/>
+                            <line x1="9"  y1="10" x2="12" y2="22" stroke-width="0.4" opacity="0.6"/>
+                            <line x1="13" y1="9"  x2="16" y2="21" stroke-width="0.4" opacity="0.6"/>
+                            <line x1="17" y1="10" x2="19" y2="20" stroke-width="0.4" opacity="0.6"/>
+                        </svg>
+                        <div class="pref-tile-name">Orange</div>
+                        <div class="pref-tile-note">Skin Contact<br>Natural</div>
+                    </div>
+
+                    <!-- DESSERT -->
+                    <div class="pref-tile" onclick="this.classList.toggle('selected')">
+                        <svg width="26" height="34" viewBox="0 0 26 34" fill="none" stroke="#b08d57" stroke-width="0.75">
+                            <path d="M5 3 Q13 3 21 3 L19 14 Q13 22 13 22 Q13 22 7 14 Z"/>
+                            <line x1="13" y1="22" x2="13" y2="30"/>
+                            <line x1="7"  y1="30" x2="19" y2="30"/>
+                            <circle cx="10" cy="10" r="1"   fill="#b08d57"/>
+                            <circle cx="16" cy="8"  r="0.7" fill="#b08d57"/>
+                            <circle cx="13" cy="15" r="1.2" fill="#b08d57"/>
+                        </svg>
+                        <div class="pref-tile-name">Dessert</div>
+                        <div class="pref-tile-note">Sauternes<br>Port · Ice</div>
+                    </div>
+                </div>
+
+                <button class="pref-continue" onclick="navigateTo('q2-sweetness')">Continue →</button>
+            </div>
+        </div>
+
+        <!-- Quiz Q5: Sweetness -->
+        <div id="q2-sweetness" class="screen">
+            <button class="back-button" onclick="navigateTo('wine-preferences')">BACK</button>
+            <div class="screen-content">
+                <h2>How sweet do you<br>like your wine?</h2>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span class="slider-value" id="sweetness-value">Off-dry</span>
+                    </div>
+                    <div class="slider-wrapper">
+                        <input type="range" min="0" max="10" value="5" class="slider" id="sweetness-slider" oninput="updateSliderValue('sweetness')" style="--slider-progress: 50%">
+                        <div class="slider-track-labels">
+                            <span>Bone Dry</span>
+                            <span>Luscious</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="navigateTo('q2-body')">Continue</button>
+            </div>
+        </div>
+
+        <!-- Quiz Q6: Body -->
+        <div id="q2-body" class="screen">
+            <button class="back-button" onclick="navigateTo('q2-sweetness')">BACK</button>
+            <div class="screen-content">
+                <h2>How full-bodied<br>do you prefer?</h2>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span class="slider-value" id="body-value">Medium</span>
+                    </div>
+                    <div class="slider-wrapper">
+                        <input type="range" min="0" max="10" value="5" class="slider" id="body-slider" oninput="updateSliderValue('body')" style="--slider-progress: 50%">
+                        <div class="slider-track-labels">
+                            <span>Delicate</span>
+                            <span>Bold</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="navigateTo('q2-acidity')">Continue</button>
+            </div>
+        </div>
+
+        <!-- Quiz Q7: Acidity -->
+        <div id="q2-acidity" class="screen">
+            <button class="back-button" onclick="navigateTo('q2-body')">BACK</button>
+            <div class="screen-content">
+                <h2>How bright<br>and acidic?</h2>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span class="slider-value" id="acidity-value">Balanced</span>
+                    </div>
+                    <div class="slider-wrapper">
+                        <input type="range" min="0" max="10" value="5" class="slider" id="acidity-slider" oninput="updateSliderValue('acidity')" style="--slider-progress: 50%">
+                        <div class="slider-track-labels">
+                            <span>Soft</span>
+                            <span>Bright</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="navigateTo('q2-tannin')">Continue</button>
+            </div>
+        </div>
+
+        <!-- Quiz Q8: Tannin -->
+        <div id="q2-tannin" class="screen">
+            <button class="back-button" onclick="navigateTo('q2-acidity')">BACK</button>
+            <div class="screen-content">
+                <h2>How much<br>tannin?</h2>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span class="slider-value" id="tannin-value">Moderate</span>
+                    </div>
+                    <div class="slider-wrapper">
+                        <input type="range" min="0" max="10" value="5" class="slider" id="tannin-slider" oninput="updateSliderValue('tannin')" style="--slider-progress: 50%">
+                        <div class="slider-track-labels">
+                            <span>Silky</span>
+                            <span>Grippy</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="navigateTo('q3-flavors')">Continue</button>
+            </div>
+        </div>
+
+        <!-- Quiz Q9: Flavors -->
+        <div id="q3-flavors" class="screen">
+            <button class="back-button" onclick="navigateTo('q2-tannin')">BACK</button>
+            <div class="screen-content">
+                <h2>Which flavors<br>speak to you?</h2>
+                <p class="subtitle">Select at least three</p>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="selection-count">
+                    <span id="flavor-count">0</span> selected
+                </div>
+
+                <div class="flavor-tags">
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Berries</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Citrus</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Stone Fruit</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Tropical</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Floral</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Herbal</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Earthy</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Spicy</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Oak</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Vanilla</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Chocolate</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Coffee</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Smoky</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Mineral</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Butter</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Honey</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Nuts</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Pepper</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Leather</div>
+                    <div class="flavor-tag" onclick="toggleFlavor(this)">Tobacco</div>
+                </div>
+
+                <button class="btn btn-primary mt-32" id="flavor-continue" disabled onclick="navigateTo('q4-budget')">Continue</button>
+            </div>
+        </div>
+
+        <!-- Quiz Q10: Budget -->
+        <div id="q4-budget" class="screen">
+            <button class="back-button" onclick="navigateTo('q3-flavors')">BACK</button>
+            <div class="screen-content">
+                <h2>What's your<br>typical budget?</h2>
+                <p class="subtitle">Per bottle</p>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="answer-options">
+                    <div class="answer-option" onclick="selectBudget(this, 'q4-frequency')">
+                        <div class="answer-option-label">$10–20</div>
+                        <div class="answer-option-description">Everyday wines</div>
+                    </div>
+                    <div class="answer-option" onclick="selectBudget(this, 'q4-frequency')">
+                        <div class="answer-option-label">$20–40</div>
+                        <div class="answer-option-description">Quality selection</div>
+                    </div>
+                    <div class="answer-option" onclick="selectBudget(this, 'q4-frequency')">
+                        <div class="answer-option-label">$40–75</div>
+                        <div class="answer-option-description">Premium wines</div>
+                    </div>
+                    <div class="answer-option" onclick="selectBudget(this, 'q4-frequency')">
+                        <div class="answer-option-label">$75+</div>
+                        <div class="answer-option-description">Luxury collection</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Q11: Frequency -->
+        <div id="q4-frequency" class="screen">
+            <button class="back-button" onclick="navigateTo('q4-budget')">BACK</button>
+            <div class="screen-content">
+                <h2>How often do you<br>enjoy wine?</h2>
+
+                <div class="question-divider">
+                    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 0 L 5 3 L 8 4 L 5 5 L 4 8 L 3 5 L 0 4 L 3 3 Z"
+                              fill="none" stroke="#c9a84c" stroke-width="0.5"/>
+                    </svg>
+                </div>
+
+                <div class="answer-options">
+                    <div class="answer-option" onclick="answerQuestion('q4-frequency', 'daily', 'birth-chart')">
+                        <div class="answer-option-label">Daily</div>
+                    </div>
+                    <div class="answer-option" onclick="answerQuestion('q4-frequency', 'weekly', 'birth-chart')">
+                        <div class="answer-option-label">A few times a week</div>
+                    </div>
+                    <div class="answer-option" onclick="answerQuestion('q4-frequency', 'occasionally', 'birth-chart')">
+                        <div class="answer-option-label">Occasionally</div>
+                    </div>
+                    <div class="answer-option" onclick="answerQuestion('q4-frequency', 'special', 'birth-chart')">
+                        <div class="answer-option-label">Special occasions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Birth Chart Screen -->
+        <div id="birth-chart" class="screen">
+            <button class="back-button" onclick="navigateTo('q4-frequency')">BACK</button>
+            <div class="screen-content">
+                <h2>Your cosmic<br>profile</h2>
+                <p class="subtitle">Let the stars guide your palate</p>
+
+                <div class="ornament">
+                    <span class="ornament-symbol">✦</span>
+                </div>
+
+                <form class="birth-chart-form">
+                    <div class="form-group">
+                        <label class="form-label" for="birth-date">Birth Date</label>
+                        <input type="date" class="form-input" id="birth-date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="birth-time">Birth Time</label>
+                        <input type="time" class="form-input" id="birth-time" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="birth-location">Birth Location</label>
+                        <input type="text" class="form-input" id="birth-location" placeholder="City, State/Country" required>
+                    </div>
+
+                    <button type="button" class="btn btn-primary mt-32" onclick="generateBirthChart()">Generate Chart</button>
+                </form>
+
+                <div class="zodiac-wheel" id="zodiac-wheel" style="display: none;">
+                    <svg class="zodiac-wheel-svg" viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="140" cy="140" r="130" fill="none" stroke="var(--gold)" stroke-width="0.5" opacity="0.3" />
+                        <circle cx="140" cy="140" r="110" fill="none" stroke="var(--gold)" stroke-width="0.5" opacity="0.2" />
+                        <circle cx="140" cy="140" r="90" fill="none" stroke="var(--gold)" stroke-width="0.5" opacity="0.15" />
+                        <line x1="140" y1="10" x2="140" y2="270" stroke="var(--gold)" stroke-width="0.5" opacity="0.2" />
+                        <line x1="10" y1="140" x2="270" y2="140" stroke="var(--gold)" stroke-width="0.5" opacity="0.2" />
+                        <line x1="32" y1="32" x2="248" y2="248" stroke="var(--gold)" stroke-width="0.5" opacity="0.15" />
+                        <line x1="248" y1="32" x2="32" y2="248" stroke="var(--gold)" stroke-width="0.5" opacity="0.15" />
+                        <circle cx="140" cy="140" r="40" fill="rgba(201, 168, 76, 0.05)" stroke="var(--gold)" stroke-width="1" />
+                        <circle cx="140" cy="30" r="2" fill="var(--gold)" opacity="0.9" />
+                        <circle cx="220" cy="60" r="1.5" fill="var(--gold)" opacity="0.8" />
+                        <circle cx="250" cy="140" r="2" fill="var(--gold)" opacity="0.9" />
+                        <circle cx="220" cy="220" r="1.5" fill="var(--gold)" opacity="0.8" />
+                        <circle cx="140" cy="250" r="2" fill="var(--gold)" opacity="0.9" />
+                        <circle cx="60" cy="220" r="1.5" fill="var(--gold)" opacity="0.8" />
+                        <circle cx="30" cy="140" r="2" fill="var(--gold)" opacity="0.9" />
+                        <circle cx="60" cy="60" r="1.5" fill="var(--gold)" opacity="0.8" />
+                    </svg>
+                </div>
+
+                <div class="placements-list" id="placements-list" style="display: none;">
+                    <h3>Your Placements</h3>
+                    <div class="placement-item">
+                        <span class="placement-label">Sun Sign</span>
+                        <span class="placement-value" id="sun-sign">♓ Pisces</span>
+                    </div>
+                    <div class="placement-item">
+                        <span class="placement-label">Moon Sign</span>
+                        <span class="placement-value" id="moon-sign">♋ Cancer</span>
+                    </div>
+                    <div class="placement-item">
+                        <span class="placement-label">Rising Sign</span>
+                        <span class="placement-value" id="rising-sign">♏ Scorpio</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard" class="screen">
+            <!-- LAYER 1: Star field -->
+            <div class="starfield" id="stars-home"></div>
+
+            <!-- LAYER 2: Zodiac watermark behind oracle -->
+            <svg style="position:absolute;right:-30px;top:120px;width:220px;height:220px;opacity:0.055;pointer-events:none;z-index:0;" viewBox="0 0 400 400" fill="none" stroke="#b08d57" stroke-width="0.75">
+                <circle cx="200" cy="200" r="180"/>
+                <circle cx="200" cy="200" r="130"/>
+                <circle cx="200" cy="200" r="40"/>
+                <line x1="200" y1="20"  x2="200" y2="70"/>
+                <line x1="200" y1="330" x2="200" y2="380"/>
+                <line x1="20"  y1="200" x2="70"  y2="200"/>
+                <line x1="330" y1="200" x2="380" y2="200"/>
+                <line x1="73"  y1="73"  x2="110" y2="110"/>
+                <line x1="327" y1="327" x2="290" y2="290"/>
+                <line x1="327" y1="73"  x2="290" y2="110"/>
+                <line x1="73"  y1="327" x2="110" y2="290"/>
+                <circle cx="200" cy="22"  r="2" fill="#b08d57"/>
+                <circle cx="200" cy="378" r="2" fill="#b08d57"/>
+                <circle cx="22"  cy="200" r="2" fill="#b08d57"/>
+                <circle cx="378" cy="200" r="2" fill="#b08d57"/>
+            </svg>
+
+            <!-- Header -->
+            <div class="home-header">
+                <div>
+                    <div class="home-date">March 4</div>
+                    <div class="home-day">Wednesday · 2026</div>
+                </div>
+                <div>
+                    <div class="home-sign-name">Pisces</div>
+                    <div class="home-temp">62°F · New York</div>
+                </div>
+            </div>
+
+            <!-- Oracle Section -->
+            <div class="home-oracle">
+                <div class="oracle-eyebrow">Tonight's Reading</div>
+                <div class="oracle-text">"Winter's last shiver before she lets go, darling. The stars say you're ready for something bold."</div>
+            </div>
+
+            <!-- Wine Section -->
+            <div class="home-wine-section">
+                <div class="home-section-header">
+                    <div class="home-section-title">Chosen For You</div>
+                    <div class="home-section-link">See all →</div>
+                </div>
+
+                <!-- LAYER 3: Wine cards with real Unsplash photography -->
+                <div class="wine-cards-row">
+                    <div class="wine-card-mini">
+                        <div class="wine-card-photo" style="background-image: url('https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=400&q=80');"></div>
+                        <div class="wine-card-gradient"></div>
+                        <div class="wine-card-info">
+                            <div class="wine-card-region">Burgundy</div>
+                            <div class="wine-card-name">Gevrey-<br>Chambertin</div>
+                        </div>
+                    </div>
+                    <div class="wine-card-mini">
+                        <div class="wine-card-photo" style="background-image: url('https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&q=80');"></div>
+                        <div class="wine-card-gradient"></div>
+                        <div class="wine-card-info">
+                            <div class="wine-card-region">Rhône Valley</div>
+                            <div class="wine-card-name">Côtes du<br>Rhône</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nav with SVG icons only -->
+            <div class="home-nav">
+                <div class="nav-item active">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+                    <span>Home</span>
+                </div>
+                <div class="nav-item" onclick="navigateTo('scanner')">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>Scan</span>
+                </div>
+                <div class="nav-item">
+                    <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                    <span>Saved</span>
+                </div>
+                <div class="nav-item" onclick="navigateTo('q1-red')">
+                    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Profile</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scanner Screen -->
+        <div id="scanner" class="screen">
+            <div class="scanner-view">
+                <div class="viewfinder">
+                    <div class="scan-frame">
+                        <div class="corner top-left"></div>
+                        <div class="corner top-right"></div>
+                        <div class="corner bottom-left"></div>
+                        <div class="corner bottom-right"></div>
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+
+                <div class="scan-instructions">
+                    <p>Position wine label within frame</p>
+                </div>
+
+                <div class="scan-results" id="scan-results">
+                    <div class="scanned-wine-info">
+                        <div class="scanned-wine-name">Opus One</div>
+                        <div class="scanned-wine-details">2019 Bordeaux · Napa Valley</div>
+                        <div class="rating-stars">★★★★★</div>
+
+                        <div class="ornament" style="margin: var(--space-md) 0;">
+                            <span class="ornament-symbol">·</span>
+                        </div>
+
+                        <div class="tasting-notes">
+                            <div class="notes-title">Tasting Notes</div>
+                            <p class="notes-text">Opulent blackberry and cassis meld with vanilla and cedar. Full-bodied with silky tannins and a long finish.</p>
+                        </div>
+
+                        <div class="tasting-notes">
+                            <div class="notes-title">Cosmic Connection</div>
+                            <p class="notes-text">Your Scorpio rising appreciates this wine's depth. The bold structure resonates with your nature.</p>
+                        </div>
+
+                        <button class="btn btn-primary mt-32" onclick="closeScanResults()">Scan Another</button>
+                        <button class="btn btn-secondary">Add to Collection</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <div class="nav-item" onclick="navigateTo('dashboard')">
+                    <div class="nav-icon">🏠</div>
+                    <div class="nav-label">Home</div>
+                </div>
+                <div class="nav-item active" onclick="navigateTo('scanner')">
+                    <div class="nav-icon">📸</div>
+                    <div class="nav-label">Scan</div>
+                </div>
+                <div class="nav-item">
+                    <div class="nav-icon">⭐</div>
+                    <div class="nav-label">Saved</div>
+                </div>
+                <div class="nav-item" onclick="navigateTo('q1-red')">
+                    <div class="nav-icon">👤</div>
+                    <div class="nav-label">Profile</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Star field generation
+        function makeStars(id, n) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            for (let i = 0; i < n; i++) {
+                const s = document.createElement('div');
+                s.className = 'star';
+                const sz = Math.random() * 1.5 + 0.4;
+                s.style.cssText = `
+                    width:${sz}px; height:${sz}px;
+                    top:${Math.random()*100}%; left:${Math.random()*100}%;
+                    --o1:${(Math.random()*0.07+0.02).toFixed(2)};
+                    --o2:${(Math.random()*0.16+0.06).toFixed(2)};
+                    --dur:${(Math.random()*3+2).toFixed(1)}s;
+                    --del:${(Math.random()*4).toFixed(1)}s;
+                `;
+                el.appendChild(s);
+            }
+        }
+
+        // Initialize stars on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            makeStars('stars-home', 30);
+            makeStars('stars-pref', 25);
+        });
+
+        // Global state
+        let currentScreen = 'welcome-screen';
+        let currentQuestion = 0;
+        let totalQuestions = 11;
+        let quizAnswers = {};
+        let selectedFlavors = [];
+
+        // Navigation - card reveal
+        function navigateTo(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(screen => screen.classList.remove('active'));
+
+            const targetScreen = document.getElementById(screenId);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+                currentScreen = screenId;
+            }
+        }
+
+        // Start onboarding
+        function startOnboarding() {
+            currentQuestion = 0;
+            navigateTo('wine-preferences');
+            updateProgress();
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const progress = (currentQuestion / totalQuestions) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+        }
+
+        // Answer question
+        function answerQuestion(questionId, answer, nextScreen) {
+            quizAnswers[questionId] = answer;
+            currentQuestion++;
+            updateProgress();
+            navigateTo(nextScreen);
+        }
+
+        // Select budget
+        function selectBudget(element, nextScreen) {
+            quizAnswers['budget'] = element.querySelector('.answer-option-label').textContent;
+            currentQuestion++;
+            updateProgress();
+            navigateTo(nextScreen);
+        }
+
+        // Slider updates
+        function updateSliderValue(sliderId) {
+            const slider = document.getElementById(sliderId + '-slider');
+            const valueDisplay = document.getElementById(sliderId + '-value');
+            valueDisplay.textContent = getSliderDescription(sliderId, slider.value);
+
+            // Update track fill
+            const progress = (slider.value / slider.max) * 100;
+            slider.style.setProperty('--slider-progress', progress + '%');
+        }
+
+        function getSliderDescription(sliderId, value) {
+            const val = parseInt(value);
+
+            const descriptions = {
+                'sweetness': [
+                    'Bone dry', 'Very dry', 'Dry', 'Dry', 'Off-dry',
+                    'Off-dry', 'Semi-sweet', 'Sweet', 'Sweet', 'Very sweet', 'Dessert sweet'
+                ],
+                'body': [
+                    'Very light', 'Light', 'Light', 'Light-medium', 'Medium',
+                    'Medium', 'Medium-full', 'Full', 'Full-bodied', 'Very full', 'Heavy'
+                ],
+                'acidity': [
+                    'Very low', 'Low', 'Low', 'Low-moderate', 'Balanced',
+                    'Balanced', 'Moderate-high', 'High', 'High', 'Very high', 'Tart'
+                ],
+                'tannin': [
+                    'Very soft', 'Soft', 'Soft', 'Low', 'Moderate',
+                    'Moderate', 'Moderate-firm', 'Firm', 'Grippy', 'Very grippy', 'Astringent'
+                ]
+            };
+
+            return descriptions[sliderId][val];
+        }
+
+        // Flavor selection
+        function toggleFlavor(element) {
+            element.classList.toggle('selected');
+
+            const selected = document.querySelectorAll('#q3-flavors .flavor-tag.selected');
+            selectedFlavors = Array.from(selected).map(tag => tag.textContent);
+
+            document.getElementById('flavor-count').textContent = selectedFlavors.length;
+            document.getElementById('flavor-continue').disabled = selectedFlavors.length < 3;
+        }
+
+        // Birth Chart
+        function generateBirthChart() {
+            const date = document.getElementById('birth-date').value;
+            const time = document.getElementById('birth-time').value;
+            const location = document.getElementById('birth-location').value;
+
+            if (!date || !time || !location) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            const zodiacWheel = document.getElementById('zodiac-wheel');
+            const placementsList = document.getElementById('placements-list');
+
+            zodiacWheel.style.display = 'block';
+            placementsList.style.display = 'block';
+
+            setTimeout(() => {
+                zodiacWheel.classList.add('revealed');
+                placementsList.classList.add('revealed');
+            }, 100);
+
+            setTimeout(() => {
+                navigateTo('dashboard');
+                document.getElementById('progress-fill').style.width = '0%';
+            }, 2500);
+        }
+
+        // Dashboard: Tonight's Reading
+        let readingAnswers = [false, false, false];
+
+        function selectReadingTag(element, cardIndex) {
+            const card = element.closest('.wine-rec-card');
+            const tags = card.querySelectorAll('.flavor-tag');
+
+            tags.forEach(tag => tag.classList.remove('selected'));
+            element.classList.add('selected');
+
+            readingAnswers[cardIndex] = true;
+
+            if (readingAnswers.every(answer => answer === true)) {
+                document.getElementById('imbibe-reveal').classList.add('visible');
+                document.getElementById('carousel-container').classList.add('visible');
+            }
+        }
+
+        // Question carousel scroll sync
+        const questionCarousel = document.getElementById('question-carousel');
+        if (questionCarousel) {
+            questionCarousel.addEventListener('scroll', () => {
+                const scrollPosition = questionCarousel.scrollLeft;
+                const slideWidth = 296;
+                const newSlide = Math.round(scrollPosition / slideWidth);
+                const dots = questionCarousel.nextElementSibling.querySelectorAll('.carousel-dot');
+
+                dots.forEach((dot, index) => {
+                    dot.classList.toggle('active', index === newSlide);
+                });
+            });
+        }
+
+        // Wine carousel
+        const carouselTrack = document.getElementById('carousel-track');
+        let currentSlide = 0;
+
+        if (carouselTrack) {
+            carouselTrack.addEventListener('scroll', () => {
+                const scrollPosition = carouselTrack.scrollLeft;
+                const slideWidth = 296;
+                const newSlide = Math.round(scrollPosition / slideWidth);
+
+                if (newSlide !== currentSlide) {
+                    currentSlide = newSlide;
+                    updateCarouselDots();
+                }
+            });
+        }
+
+        function updateCarouselDots() {
+            const dots = document.querySelectorAll('#carousel-container .carousel-dot');
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSlide);
+            });
+        }
+
+        // Like button
+        function toggleLike(button) {
+            button.classList.toggle('liked');
+            if (button.classList.contains('liked')) {
+                button.textContent = '♥';
+            } else {
+                button.textContent = '♡';
+            }
+        }
+
+        // Scanner
+        let scanTimeout;
+
+        function initScanner() {
+            if (currentScreen === 'scanner') {
+                scanTimeout = setTimeout(() => {
+                    document.getElementById('scan-results').classList.add('visible');
+                }, 3000);
+            }
+        }
+
+        function closeScanResults() {
+            document.getElementById('scan-results').classList.remove('visible');
+            clearTimeout(scanTimeout);
+            initScanner();
+        }
+
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class') {
+                    const scannerScreen = document.getElementById('scanner');
+                    if (scannerScreen.classList.contains('active')) {
+                        initScanner();
+                    } else {
+                        clearTimeout(scanTimeout);
+                        document.getElementById('scan-results').classList.remove('visible');
+                    }
+                }
+            });
+        });
+
+        const scannerScreen = document.getElementById('scanner');
+        if (scannerScreen) {
+            observer.observe(scannerScreen, { attributes: true });
+        }
+
+        // Set current date
+        const dateOptions = { year: 'numeric', month: 'long', day: 'numeric' };
+        const currentDate = new Date().toLocaleDateString('en-US', dateOptions);
+        const dateElement = document.getElementById('current-date');
+        if (dateElement) {
+            dateElement.textContent = currentDate;
+        }
+
+        // Prevent form submissions
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', (e) => e.preventDefault());
+        });
+
+        // Console greeting
+        console.log('%c✦ Vinora ✦', 'font-size: 24px; font-family: "Cormorant Garamond", serif; color: #c9a84c;');
+        console.log('%cYour wine, written in the stars', 'font-size: 13px; color: #f5f0e4; letter-spacing: 2px;');
+    </script>
+</body>
+</html>
